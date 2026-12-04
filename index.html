@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trim Dock</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header class="mast">
+      <div><h1>Trim Dock</h1><p>Load the boat, time the tide and make the handoff.</p></div>
+      <label>Route <select id="chart"></select></label>
+    </header>
+    <div class="layout">
+      <section class="panel chart" aria-labelledby="chart-title">
+        <div class="line"><h2 id="chart-title">Channel profile</h2><strong id="clock"></strong></div>
+        <canvas id="diagram" role="img" aria-label="Side view of the channel and all three boat sections"></canvas>
+        <table aria-label="Current hull clearance"><thead><tr><th>Hull</th><th>Station</th><th>Draft / depth</th><th>Cargo top / ceiling</th></tr></thead><tbody id="clearance"></tbody></table>
+      </section>
+      <section class="panel console" aria-labelledby="actions-title">
+        <h2 id="actions-title">Boat controls</h2>
+        <label>Load at the dock <select id="load"></select></label>
+        <button type="button" id="reload-cargo">Apply load · 1 turn</button>
+        <div class="line controls"><button type="button" id="advance" class="primary">Advance</button><button type="button" id="wait">Wait</button></div>
+        <hr>
+        <label>Delivery order <select id="order"></select></label>
+        <p id="order-detail"></p>
+        <p id="delivery" role="status"></p>
+        <p id="status" role="status"></p>
+        <div class="line controls small"><button type="button" id="undo">Undo</button><button type="button" id="reset">Restart</button></div>
+        <div class="line controls small"><button type="button" id="save">Save</button><button type="button" id="open">Open saved</button></div>
+      </section>
+    </div>
+    <section class="panel refusal" id="refusal" hidden aria-labelledby="failure-title">
+      <h2 id="failure-title">Proposed move refused</h2>
+      <p id="refusal-summary"></p>
+      <table aria-label="Proposed hull clearance"><thead><tr><th>Hull</th><th>Station</th><th>Draft / depth</th><th>Cargo top / ceiling</th><th>Check</th></tr></thead><tbody id="refusal-rows"></tbody></table>
+    </section>
+    <section class="panel" aria-labelledby="history-title">
+      <h2 id="history-title">Voyage log</h2>
+      <div class="scroller"><table><thead><tr><th>Turn</th><th>Action</th><th>Center</th><th>Tide</th><th>Crossing</th></tr></thead><tbody id="log"></tbody></table></div>
+    </section>
+  </main>
+  <script type="module" src="src/app.mjs"></script>
+</body>
+</html>
