@@ -2,42 +2,85 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trim Dock</title><link rel="stylesheet" href="style.css">
+  <title>Trim Dock · Counterweight Trial Bench</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
     <header class="mast">
-      <div><h1>Trim Dock</h1><p>Load the boat, time the tide and make the handoff.</p></div>
-      <label>Route <select id="chart"></select></label>
+      <div><h1>Trim Dock</h1><p>Low Sill counterweight trial bench · load the receipt manifest, time the tide, keep the heavy cargo aft and bring the counterweight back to Mid.</p></div>
+      <label>Route / 航线 <select id="chart"></select></label>
     </header>
     <div class="layout">
       <section class="panel chart" aria-labelledby="chart-title">
         <div class="line"><h2 id="chart-title">Channel profile</h2><strong id="clock"></strong></div>
-        <canvas id="diagram" role="img" aria-label="Side view of the channel and all three boat sections"></canvas>
-        <table aria-label="Current hull clearance"><thead><tr><th>Hull</th><th>Station</th><th>Draft / depth</th><th>Cargo top / ceiling</th></tr></thead><tbody id="clearance"></tbody></table>
+        <canvas id="diagram" role="img" aria-label="Side view of the channel and all three boat sections, with the counterweight notch"></canvas>
+        <table aria-label="Current hull clearance"><thead><tr><th>Hull segment</th><th>Station x</th><th>Draft / depth</th><th>Cargo top / ceiling</th><th>Local line / margin</th></tr></thead><tbody id="clearance"></tbody></table>
+        <div class="beat-inspect">
+          <div class="line"><h2 id="beat-inspect-title">Beat inspector · 每拍负担与真槽</h2>
+            <label class="beat-picker-label">Beat <select id="beat-picker"></select></label>
+          </div>
+          <p id="beat-meta" class="beat-meta"></p>
+          <div class="scroller"><table aria-label="Selected beat three-segment detail"><thead><tr><th>Segment</th><th>True cargo slot</th><th>Station</th><th>Burden draft</th><th>Depth</th><th>Cargo top</th><th>Ceiling</th><th>Binding line</th></tr></thead><tbody id="beat-rows"></tbody></table></div>
+          <p id="beat-crossing" class="beat-crossing"></p>
+        </div>
       </section>
       <section class="panel console" aria-labelledby="actions-title">
-        <h2 id="actions-title">Boat controls</h2>
+        <h2 id="actions-title">Boat controls · 试航台</h2>
         <label>Load at the dock <select id="load"></select></label>
         <button type="button" id="reload-cargo">Apply load · 1 turn</button>
-        <div class="line controls"><button type="button" id="advance" class="primary">Advance</button><button type="button" id="wait">Wait</button></div>
+
+        <fieldset class="rail-box" id="rail-panel">
+          <legend>Counterweight rail · 短配重滑轨 <span id="rail-chart-note"></span></legend>
+          <div class="rail-track" id="cw-rail" role="group" aria-label="Counterweight notches">
+            <button type="button" class="rail-notch" id="cw-n-tail" data-d="-1"><span class="rn-name">Tail 尾</span><span class="rn-d">d = −1</span></button>
+            <button type="button" class="rail-notch" id="cw-n-mid" data-d="0"><span class="rn-name">Mid 中</span><span class="rn-d">d = 0</span></button>
+            <button type="button" class="rail-notch" id="cw-n-head" data-d="1"><span class="rn-name">Head 首</span><span class="rn-d">d = +1</span></button>
+          </div>
+          <p id="cw-readout" class="cw-readout" aria-live="polite"></p>
+          <div class="line controls rail-steps">
+            <button type="button" id="cw-step-down" class="rail-step">Shift one notch → Tail 尾 (δ −1)</button>
+            <button type="button" id="cw-step-up" class="rail-step">Shift one notch → Head 首 (δ +1)</button>
+          </div>
+          <label class="combine-label"><input type="checkbox" id="cw-combine"> Fold this notch shift into the same beat as Advance · 合动（拨一档 + 前进一步）</label>
+          <p class="rail-rule">Each notch adds <strong>distance × 2</strong> to the cargo moment (Tail −2 · Mid 0 · Head +2). The counterweight is already in the basic draft; moving it changes trim only. No two-notch jumps.</p>
+          <p class="combo-count">Combined beats used · 合动 <strong id="combo-count">0 / 2</strong></p>
+        </fieldset>
+
+        <div class="line controls"><button type="button" id="advance" class="primary">Advance · 前进一站</button><button type="button" id="wait">Wait · 泊位等一拍</button></div>
         <hr>
-        <label>Delivery order <select id="order"></select></label>
+        <label>Delivery receipt · 收货工单 <select id="order"></select></label>
         <p id="order-detail"></p>
+        <ul id="order-checks" class="checklist" aria-label="Independent receipt verification"></ul>
+        <div class="scroller"><table class="cross-table" aria-label="Both receipts re-checking the same true trajectory"><thead><tr><th>Receipt</th><th>Verdict</th><th>Beat</th><th>Combos</th><th>CW moves</th><th>Final CW</th></tr></thead><tbody id="cross-rows"></tbody></table></div>
         <p id="delivery" role="status"></p>
         <p id="status" role="status"></p>
-        <div class="line controls small"><button type="button" id="undo">Undo</button><button type="button" id="reset">Restart</button></div>
-        <div class="line controls small"><button type="button" id="save">Save</button><button type="button" id="open">Open saved</button></div>
+        <div class="line controls small"><button type="button" id="undo">Undo · 撤销</button><button type="button" id="reset">Restart trial · 重开</button></div>
+        <div class="line controls small"><button type="button" id="save">Save · 保存</button><button type="button" id="open">Open saved · 重开</button></div>
+        <div class="line controls small"><button type="button" id="download" class="download-btn">Download evidence · 下载动作/配重/三段位置/过坎证据 (.json)</button></div>
       </section>
     </div>
+    <section class="panel plans" aria-labelledby="plans-title">
+      <h2 id="plans-title">Canonical receipt scripts · 规范稿（走同一套原子校验）</h2>
+      <div class="line controls plan-buttons">
+        <button type="button" id="plan-express" class="plan-btn">Run Express 快递单 7-beat plan<br><small>4 forward · beat5 combo CW→Head+advance · beat6 combo CW→Mid+advance · beat7 ashore</small></button>
+        <button type="button" id="plan-sealed" class="plan-btn">Run Sealed-rail 封轨单 9-beat plan<br><small>wait twice at berth · 7 advances · heavy stern crosses x4 on beat 7 deep tide · beat 9 ashore</small></button>
+        <button type="button" id="plan-pilot" class="plan-btn pilot">Stage &amp; try the rolled-back pilot<br><small>after Express beat 5: in-place shift Head→Mid; proposed beat 6 keeps Stern at x4 in shallow tide → must be refused</small></button>
+      </div>
+      <p class="plan-hint">Manual replay of the requested pilot: run the Express plan up to beat 5 (or use the pilot button), untick the combine box, then press <em>Shift one notch → Tail</em> while the weight is at Head (that moves Head→Mid). The refusal shows the proposed counterweight and depths; the clock and pose hold. Tick combine again and shift Head→Mid with Advance to continue the original beat 6.</p>
+    </section>
     <section class="panel refusal" id="refusal" hidden aria-labelledby="failure-title">
-      <h2 id="failure-title">Proposed move refused</h2>
+      <h2 id="failure-title">Proposed move refused · 拟试动作退回</h2>
       <p id="refusal-summary"></p>
+      <p id="refusal-cw" class="refusal-cw"></p>
       <table aria-label="Proposed hull clearance"><thead><tr><th>Hull</th><th>Station</th><th>Draft / depth</th><th>Cargo top / ceiling</th><th>Check</th></tr></thead><tbody id="refusal-rows"></tbody></table>
     </section>
+    <section class="panel attempts" id="attempts-panel" hidden aria-labelledby="attempts-title">
+      <h2 id="attempts-title">Rolled-back pilots · 已退回试点（不计入航迹、不算过坎）</h2>
+      <div class="scroller"><table><thead><tr><th> Held beat </th><th>Proposed beat / pose</th><th>Proposed CW</th><th>Refusal evidence</th></tr></thead><tbody id="attempts-body"></tbody></table></div>
+    </section>
     <section class="panel" aria-labelledby="history-title">
-      <h2 id="history-title">Voyage log</h2>
-      <div class="scroller"><table><thead><tr><th>Turn</th><th>Action</th><th>Center</th><th>Tide</th><th>Crossing</th></tr></thead><tbody id="log"></tbody></table></div>
+      <h2 id="history-title">Voyage log · 每拍负担、压线与真槽</h2>
+      <div class="scroller"><table class="log-table"><thead><tr><th>Beat</th><th>Action</th><th>CW</th><th>Tide</th><th>Three-segment burden (Stern · Mid · Bow drafts)</th><th>Local binding line</th><th>True cargo slots (Stern · Mid · Bow)</th><th>Sill / arch evidence</th></tr></thead><tbody id="log"></tbody></table></div>
     </section>
   </main>
   <script type="module" src="src/app.mjs"></script>

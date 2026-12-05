@@ -1,5 +1,6 @@
 export const charts = Object.freeze([
-  Object.freeze({id:'sill', label:'Low Sill', load:'T.G', start:0, berth:7, sill:4, defaultOrder:'express'}),
+  Object.freeze({id:'sill', label:'Low Sill', load:'T.G', start:0, berth:7, sill:4, defaultOrder:'express',
+    rail:Object.freeze({notches:3, distances:Object.freeze([-1,0,1]), factor:2, note:'Short counterweight rail: Tail -1 / Mid 0 / Head +1; each notch adds distance x 2 to the cargo moment.'})}),
   Object.freeze({id:'arch', label:'Low Arch', load:'TG.', start:0, berth:7, arch:5, defaultOrder:'standard'}),
 ]);
 

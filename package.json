@@ -1,0 +1,12 @@
+{
+  "name": "trim-dock-counterweight-bench",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Trim Dock Low Sill counterweight trial bench with Express and Sealed-rail receipts",
+  "scripts": {
+    "test": "node --test --test-reporter=tap",
+    "verify": "node scripts/verify-scenarios.mjs",
+    "serve": "python3 -m http.server 8000 --bind 127.0.0.1"
+  }
+}
