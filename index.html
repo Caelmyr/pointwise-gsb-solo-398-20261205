@@ -30,6 +30,34 @@
         <div class="line controls small"><button type="button" id="save">Save</button><button type="button" id="open">Open saved</button></div>
       </section>
     </div>
+    <section class="panel duty" id="duty-panel" aria-labelledby="duty-title">
+      <h2 id="duty-title">Low Sill tide packet &amp; sailing ticket</h2>
+      <p class="duty-note">The original tide packet is sealed. Opening it is a one-time human action and does not move the boat clock; a read packet is retained as actual evidence and cannot be handed over unopened again.</p>
+      <div class="line"><strong>Packet</strong><span id="packet-status">Sealed original</span></div>
+      <p id="packet-detail" class="duty-note">Low Sill station 4 · departure-relative turn 3 · surface read 2.25 right now under either clock, so the two real tide clocks are not separable before opening.</p>
+      <div class="duty-open">
+        <label>Actual reading when opened
+          <select id="packet-reading">
+            <option value="">Select actual reading…</option>
+            <option value="2.75">2.75 (standard clock, deep window)</option>
+            <option value="2.25">2.25 (one-beat-early clock, shallow)</option>
+          </select>
+        </label>
+        <button type="button" id="open-packet">Open the original packet once</button>
+      </div>
+      <hr>
+      <div class="line"><strong>Ticket</strong><span id="permit-status">No committed ticket</span></div>
+      <p id="permit-detail" class="duty-note"></p>
+      <div class="line controls small">
+        <button type="button" id="adopt-centered">Commit centered ticket · turn 8</button>
+        <button type="button" id="adopt-express">Commit express ticket · turn 7</button>
+      </div>
+      <p id="duty-handoff" role="status"></p>
+      <div class="line controls small">
+        <button type="button" id="download-csv">Download track CSV</button>
+        <button type="button" id="download-shift">Download reopenable shift file</button>
+      </div>
+    </section>
     <section class="panel refusal" id="refusal" hidden aria-labelledby="failure-title">
       <h2 id="failure-title">Proposed move refused</h2>
       <p id="refusal-summary"></p>

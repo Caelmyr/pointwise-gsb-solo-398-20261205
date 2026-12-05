@@ -3,7 +3,9 @@ import {charts, findChart, crossing, phase} from './channel.mjs';
 import {measure} from './trim.mjs';
 import {atBerth, move, testPose, undo} from './voyage.mjs';
 import {assess, orders} from './orders.mjs';
-import {encode, decode, sessionKey} from './history.mjs';
+import {encode, decode, sessionKey, dutySessionKey, encodeDuty, decodeDuty, trackCsv, shiftFile} from './history.mjs';
+import {sealedPacket, openPacket, packetSource, SHALLOW_READING} from './seal.mjs';
+import {tickets, adoptTicket, checkAction, revalidate, handoff, expectedNext, earlyClockGrounding} from './duty.mjs';
 
 const get = id => document.getElementById(id);
 const option = (select, value, label) => select.add(new Option(label, value));
@@ -15,6 +17,8 @@ let chart = charts[0];
 let state = atBerth(chart);
 let order = chart.defaultOrder;
 let failure = null;
+let packet = sealedPacket();
+let permit = null;
 
 function note(text='', bad=false) {
   get('status').textContent = text;
@@ -83,6 +87,58 @@ function draw() {
 }
 
 const moveLabel = {advance:'Advance',wait:'Wait',load:'Load'};
+
+function renderDuty() {
+  const panel = get('duty-panel');
+  panel.dataset.active = chart.id === 'sill' ? 'true' : 'false';
+  if (chart.id !== 'sill') {
+    get('packet-status').textContent = 'Not on the Low Sill route';
+    get('packet-detail').textContent = 'The sealed packet and its two tickets belong to Low Sill. The original route and the standard orders above remain in use.';
+    get('permit-status').textContent = 'No ticket on this route';
+    get('permit-detail').textContent = '';
+    get('duty-handoff').textContent = '';
+    for (const id of ['open-packet','adopt-centered','adopt-express','packet-reading']) get(id).disabled = true;
+    return;
+  }
+  for (const id of ['open-packet','adopt-centered','adopt-express']) get(id).disabled = false;
+
+  if (packet.status === 'sealed') {
+    get('packet-status').textContent = 'Sealed original · unopened';
+    get('packet-detail').textContent = `${packetSource.window}. Surface read 2.25 right now under either clock; the standard and one-beat-early clocks are not separable without opening. Opening does not consume a boat turn.`;
+    get('packet-reading').value = '';
+    get('packet-reading').disabled = false;
+  } else {
+    get('packet-status').textContent = `Read once · actual ${packet.reading} · ${packet.clock} clock`;
+    get('packet-detail').textContent = `Opened at boat turn ${packet.openedAtTurn} (no boat turn consumed). Retained actual reading ${packet.reading}; the packet is now a read exhibit and cannot be handed over as an unopened original.`;
+    get('packet-reading').value = String(packet.reading);
+    get('packet-reading').disabled = true;
+    get('open-packet').disabled = true;
+  }
+
+  if (!permit) {
+    get('permit-status').textContent = 'No committed ticket';
+    get('permit-detail').textContent = `Centered ticket: ${tickets.centered.summary} Express ticket is locked until a crew member actually opens the packet and reads 2.75.`;
+    get('adopt-centered').disabled = state.turn !== 0 || state.position !== chart.start;
+    get('adopt-express').disabled = true;
+    get('duty-handoff').textContent = '';
+  } else {
+    get('permit-status').textContent = permit.valid
+      ? `Committed: ${tickets[permit.ticketId].title} · valid`
+      : `Committed: ${tickets[permit.ticketId].title} · INVALID`;
+    get('permit-detail').textContent = permit.valid
+      ? `Order ${permit.orderId} · load ${permit.load} · deadline turn ${permit.deadline} · handoff slot ${permit.slot ?? 'any'} · packet ${permit.packetStatus}${permit.packetReading ? ` ${permit.packetReading}` : ''}.`
+      : `The ticket no longer matches the real boat: ${permit.invalidReason}`;
+    get('adopt-centered').disabled = true;
+    get('adopt-express').disabled = true;
+    const next = expectedNext(permit, state);
+    const result = handoff(chart, state, packet, permit);
+    get('duty-handoff').dataset.state = result.state;
+    get('duty-handoff').textContent = result.state === 'underway'
+      ? `Next real move required: ${next ? moveLabel[next.type] : '—'}${next?.code ? ` ${next.code}` : ''}.`
+      : `${result.message} Gear case slot ${result.checks.gearSlot}; unopened packet still available: ${result.checks.packetStillSealed ? 'yes' : 'no'}.`;
+  }
+}
+
 function render() {
   get('chart').value = chart.id;
   get('load').value = state.load;
@@ -107,13 +163,24 @@ function render() {
   get('refusal').hidden = !failure;
   get('refusal-summary').textContent = failure?.reason || '';
   showSections(get('refusal-rows'),failure?.checks || [],true);
+  renderDuty();
   draw();
 }
 
 function command(value) {
+  if (chart.id === 'sill' && permit?.valid) {
+    const gate = checkAction(permit, state, value);
+    if (!gate.ok) {
+      failure = {accepted:false, state, reason:gate.reason, checks:[], proposed:null};
+      note(gate.reason,true);
+      render();
+      return;
+    }
+  }
   const result = move(chart,state,value);
   failure = result.accepted ? null : result;
   state = result.state;
+  if (result.accepted && permit) permit = revalidate(chart, state, packet, permit);
   note(result.accepted ? `Turn ${state.turn} accepted.` : 'The boat and clock hold at the previous turn.',!result.accepted);
   render();
 }
@@ -123,8 +190,46 @@ function begin(id=chart.id) {
   state = atBerth(chart);
   order = chart.defaultOrder;
   failure = null;
+  packet = sealedPacket();
+  permit = null;
   note();
   render();
+}
+
+function commitTicket(id) {
+  try {
+    permit = adoptTicket(chart, state, packet, id);
+    note(`Committed the ${tickets[id].title}; the next real move must match it.`);
+  } catch (error) {
+    note(error.message, true);
+  }
+  render();
+}
+
+function openThePacket() {
+  const raw = get('packet-reading').value;
+  if (!raw) { note('Choose the actual reading seen when the packet is opened; do not prefill a forecast.', true); return; }
+  try {
+    packet = openPacket(packet, {turn:state.turn, reading:Number(raw), source:packetSource});
+    if (permit) permit = revalidate(chart, state, packet, permit);
+    note(`Packet opened once by hand: actual reading ${packet.reading}, ${packet.clock} clock. No boat turn consumed.`);
+    if (packet.reading === SHALLOW_READING) {
+      const grounding = earlyClockGrounding(chart);
+      note(`Packet opened once by hand: actual 2.25, one-beat-early clock. The express fast ticket is refused: at turn 3 the ${grounding.strike.region} strikes station ${grounding.strike.station} (draft ${grounding.strike.draft} in ${grounding.strike.depth}); the boat clock does not advance.`, true);
+    }
+  } catch (error) {
+    note(error.message, true);
+  }
+  render();
+}
+
+function download(filename, content, mime) {
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url; anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 get('chart').addEventListener('change',e => begin(e.target.value));
@@ -134,18 +239,33 @@ get('reload-cargo').addEventListener('click',() => command({type:'load',code:get
 get('advance').addEventListener('click',() => command({type:'advance'}));
 get('wait').addEventListener('click',() => command({type:'wait'}));
 get('reset').addEventListener('click',() => begin());
-get('undo').addEventListener('click',() => {state=undo(chart,state);failure=null;note('Last accepted turn undone.');render();});
+get('undo').addEventListener('click',() => {
+  state=undo(chart,state);
+  if (permit) permit = revalidate(chart, state, packet, permit);
+  failure=null;note('Last accepted turn undone; the ticket was rechecked against the real boat.');render();
+});
 get('save').addEventListener('click',() => {
-  try {localStorage.setItem(sessionKey,encode(chart,state,order));note(`Saved ${chart.label} at turn ${state.turn}.`);}
-  catch (error) {note(error.message,true);}
+  try {
+    localStorage.setItem(sessionKey,encode(chart,state,order));
+    localStorage.setItem(dutySessionKey,encodeDuty(chart,state,order,packet,permit));
+    note(`Saved ${chart.label} at turn ${state.turn}, including packet and ticket state.`);
+  } catch (error) {note(error.message,true);}
 });
 get('open').addEventListener('click',() => {
   try {
-    const saved = localStorage.getItem(sessionKey);
+    const saved = localStorage.getItem(dutySessionKey) || localStorage.getItem(sessionKey);
     if (!saved) throw new RangeError('Save a voyage before reopening.');
-    ({chart,order,state}=decode(saved));failure=null;note(`Opened ${chart.label} at turn ${state.turn}.`);render();
+    ({chart,order,state,packet,permit}=decodeDuty(saved));
+    failure=null;note(`Reopened ${chart.label} at turn ${state.turn} from the real boat and actual tide evidence.`);render();
   } catch (error) {note(error.message,true);}
 });
+get('open-packet').addEventListener('click',openThePacket);
+get('adopt-centered').addEventListener('click',() => commitTicket('centered'));
+get('adopt-express').addEventListener('click',() => commitTicket('express'));
+get('download-csv').addEventListener('click',() =>
+  download(`trim-dock-${chart.id}-track-turn${state.turn}.csv`, trackCsv(chart,state), 'text/csv'));
+get('download-shift').addEventListener('click',() =>
+  download(`trim-dock-${chart.id}-shift-turn${state.turn}.json`, shiftFile(chart,state,order,packet,permit), 'application/json'));
 
 new ResizeObserver(draw).observe(get('diagram'));
 begin();

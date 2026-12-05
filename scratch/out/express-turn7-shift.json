@@ -1,0 +1,54 @@
+{
+  "exportedAt": "2026-12-05T10:52:34.916Z",
+  "version": 2,
+  "chart": "sill",
+  "route": "Low Sill",
+  "order": "express",
+  "packet": {
+    "status": "read",
+    "actualReading": 2.75,
+    "clock": "standard",
+    "openedAtTurn": 0,
+    "sourceWindow": "Low Sill original tide packet · station 4 · departure-relative turn 3"
+  },
+  "permit": {
+    "ticketId": "express",
+    "orderId": "express",
+    "committedAtTurn": 0,
+    "load": "T.G",
+    "deadline": 7,
+    "slot": null,
+    "packetStatus": "read",
+    "packetReading": 2.75,
+    "clock": "standard",
+    "sourceWindow": "Low Sill original tide packet · station 4 · departure-relative turn 3",
+    "valid": true,
+    "invalidReason": null
+  },
+  "commands": [
+    {
+      "type": "advance"
+    },
+    {
+      "type": "advance"
+    },
+    {
+      "type": "advance"
+    },
+    {
+      "type": "advance"
+    },
+    {
+      "type": "advance"
+    },
+    {
+      "type": "advance"
+    },
+    {
+      "type": "advance"
+    }
+  ],
+  "actualTurn": 7,
+  "actualPosition": 7,
+  "actualLoad": "T.G"
+}
