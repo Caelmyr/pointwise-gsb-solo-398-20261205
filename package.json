@@ -1,0 +1,11 @@
+{
+  "name": "trim-dock",
+  "version": "1.0.0",
+  "description": "Cargo-trim and tide teaching puzzle with a shared two-voyage dock scheduler",
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-reporter=tap",
+    "sample": "node scripts/dock-sample.mjs",
+    "serve": "python3 -m http.server 8000 --bind 127.0.0.1"
+  }
+}

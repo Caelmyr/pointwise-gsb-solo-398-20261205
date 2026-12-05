@@ -39,7 +39,62 @@
       <h2 id="history-title">Voyage log</h2>
       <div class="scroller"><table><thead><tr><th>Turn</th><th>Action</th><th>Center</th><th>Tide</th><th>Crossing</th></tr></thead><tbody id="log"></tbody></table></div>
     </section>
+    <section class="panel dock-panel" id="dock-scheduler" aria-labelledby="dock-title">
+      <div class="dock-head">
+        <div>
+          <h2 id="dock-title">Shared dock scheduler <span class="zh-gloss">共用卸货位 · 两船排班</span></h2>
+          <p class="dock-lede">Two existing voyages — one from Low Arch, one from Low Sill — share the unloading berth at station 7 and keep their own cargo and beat-by-beat checks. Receiving one order occupies the dock for two beats. The clerk chooses which order unloads first, who waits, and whether an order uses the backup point (a recorded secondary transfer). Every reservation is re-verified against the actual track: a ship that really called but was not re-verified is not counted as unloaded.</p>
+        </div>
+        <span class="dock-count" id="dock-count" aria-live="polite"></span>
+      </div>
+      <div class="dock-controls">
+        <label class="dock-field grow">Scenario preset
+          <select id="dock-preset">
+            <option value="sample7">Canonical sample — both arrive on beat 7</option>
+            <option value="shiftSill">Perturbation — Low Sill departs on beat 1</option>
+            <option value="blockBackup">Perturbation — backup point blocked</option>
+            <option value="shortenPromise">Perturbation — promise shortened to beat 8</option>
+            <option value="custom" disabled>Custom controls…</option>
+          </select>
+        </label>
+        <label class="dock-field">Promise deadline (beat)
+          <input id="dock-deadline" type="number" min="0" max="40" step="1" value="9" inputmode="numeric">
+        </label>
+        <label class="dock-field">Low Sill departure beat
+          <input id="dock-dep-sill" type="number" min="0" max="24" step="1" value="0" inputmode="numeric">
+        </label>
+        <label class="dock-field">Low Arch departure beat
+          <input id="dock-dep-arch" type="number" min="0" max="24" step="1" value="0" inputmode="numeric">
+        </label>
+        <label class="dock-check"><span><input id="dock-backup" type="checkbox" checked> Backup point open</span><span class="zh-gloss">备用点可用</span></label>
+        <label class="dock-check"><span><input id="dock-reverify" type="checkbox" checked> Re-verify reservations</span><span class="zh-gloss">预约复验</span></label>
+        <button type="button" id="dock-run" class="primary">Arrange orders</button>
+        <button type="button" id="dock-reset">Turn-7 sample</button>
+      </div>
+      <p class="dock-error" id="dock-error" hidden></p>
+
+      <h3 class="dock-sub">Actual ship tracks <span class="zh-gloss">实际船迹 · 保留各自载货与逐拍判航</span></h3>
+      <div class="dock-fleet" id="dock-fleet"></div>
+
+      <h3 class="dock-sub">Shared beat timeline <span class="zh-gloss">共享拍钟</span></h3>
+      <div class="tl-scroll"><div class="dock-timeline" id="dock-timeline"></div></div>
+      <div class="dock-legend" id="dock-legend"></div>
+
+      <h3 class="dock-sub">Arrangement <span class="zh-gloss">排班表 · 两拍占码头</span></h3>
+      <div class="scroller">
+        <table class="dock-table"><thead><tr><th>Order</th><th>Ship / arrival</th><th>Current slot</th><th>Route</th><th>Window (beats)</th><th>Wait</th><th>Deadline</th><th>Re-verification</th><th>Result</th></tr></thead><tbody id="dock-rows"></tbody></table>
+      </div>
+
+      <h3 class="dock-sub">Transfer ledger <span class="zh-gloss">转手记录 · 备用点二次搬运留痕</span></h3>
+      <div class="scroller">
+        <table class="dock-table"><thead><tr><th>Record</th><th>Beats</th><th>Order / ship</th><th>Cargo</th><th>From → To</th></tr></thead><tbody id="dock-ledger"></tbody></table>
+      </div>
+
+      <h3 class="dock-sub">Clerk's explanation <span class="zh-gloss">可交哪些单 · 未安排原因</span></h3>
+      <ul class="dock-reasons" id="dock-reasons"></ul>
+    </section>
   </main>
   <script type="module" src="src/app.mjs"></script>
+  <script type="module" src="src/dock-ui.mjs"></script>
 </body>
 </html>
